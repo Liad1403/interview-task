@@ -1,20 +1,93 @@
-### Create User 1
-POST http://localhost:3000/users
+### Create Short URL (happy path)
+# @name createShortUrl
+POST http://localhost:3000/links
 Content-Type: application/json
 
 {
-  "name": "John Doe",
-  "email": "john@example.com"
+  "targetUrl": "https://www.fiverr.com/categories/graphics-design/logo-design?source=category_tree"
 }
 
-### Create User 2
-POST http://localhost:3000/users
+### Follow the created short URL (redirect)
+# Uses the `code` from the previous response
+GET http://localhost:3000/s/{{createShortUrl.response.body.code}}
+
+### Create Short URL (another example)
+# @name createShortUrl2
+POST http://localhost:3000/links
 Content-Type: application/json
 
 {
-  "name": "Jane Smith",
-  "email": "jane@example.com"
+  "targetUrl": "https://example.com/sellers/portfolio?utm_source=instagram&utm_medium=bio&utm_campaign=promo_2026"
 }
 
-### Get All Users
-GET http://localhost:3000/users
+### Test duplicate URL (should return existing URL)
+# @name duplicateUrlTest
+POST http://localhost:3000/links
+Content-Type: application/json
+
+{
+  "targetUrl": "https://www.fiverr.com/categories/graphics-design/logo-design?source=category_tree"
+}
+
+### Validation: missing targetUrl (should be 400)
+POST http://localhost:3000/links
+Content-Type: application/json
+
+{
+}
+
+### Validation: invalid targetUrl (should be 400)
+POST http://localhost:3000/links
+Content-Type: application/json
+
+{
+  "targetUrl": "not-a-url"
+}
+
+### Validation: empty targetUrl (should be 400)
+POST http://localhost:3000/links
+Content-Type: application/json
+
+{
+  "targetUrl": ""
+}
+
+### Validation: null targetUrl (should be 400)
+POST http://localhost:3000/links
+Content-Type: application/json
+
+{
+  "targetUrl": null
+}
+
+### Edge case: Very long URL (should handle it correctly)
+POST http://localhost:3000/links
+Content-Type: application/json
+
+{
+  "targetUrl": "https://example.com/very/long/path?param1=value1&param2=value2&param3=value3&param4=value4&param5=value5&param6=value6&param7=value7&param8=value8&param9=value9&param10=value10&param11=value11&param12=value12&param13=value13&param14=value14&param15=value15&param16=value16&param17=value17&param18=value18&param19=value19&param20=value20"
+}
+
+### Not found: unknown code (should be 404)
+GET http://localhost:3000/s/THIS_CODE_DOES_NOT_EXIST
+
+### Follow the created short URL (with custom User-Agent and Referrer for tracking)
+# Uses the `code` from the previous response
+GET http://localhost:3000/s/{{createShortUrl.response.body.code}}
+User-Agent: Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148
+Referer: https://www.google.com/search?q=example
+
+### Get global analytics (default page and limit)
+GET http://localhost:3000/links
+
+### Get global analytics (with custom page and limit)
+GET http://localhost:3000/links?page=1&limit=5
+
+### Edge case: Invalid pagination parameters (negative page)
+GET http://localhost:3000/links?page=-1&limit=10
+
+### Edge case: Invalid pagination parameters (negative limit)
+GET http://localhost:3000/links?page=1&limit=-5
+
+### Edge case: Very large pagination parameters
+GET http://localhost:3000/links?page=9999&limit=1000
